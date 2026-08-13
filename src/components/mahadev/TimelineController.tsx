@@ -77,7 +77,11 @@ export function TimelineController({ progress, signals }: { progress: MotionValu
 
   useFrame((state, delta) => {
     const raw = progress.get()
-    smoothed.current += (raw - smoothed.current) * Math.min(1, delta * 1.5)
+    // A slower catch-up than before (was delta * 1.5) — per direction, the
+    // whole journey should feel unhurried; the camera trailing raw scroll
+    // input a bit further behind reads as a heavier, more deliberate glide
+    // rather than something snapping to wherever the wheel just put it.
+    smoothed.current += (raw - smoothed.current) * Math.min(1, delta * 0.85)
     const p = ease(smoothed.current)
 
     // --- third-eye freeze --------------------------------------------------

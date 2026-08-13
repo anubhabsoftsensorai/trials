@@ -1,45 +1,52 @@
 import { motion, useTransform, type MotionValue } from 'framer-motion'
-import { ATMOSPHERE_LINES } from '../chapters'
-import { PARCHMENT } from '../mahadevPalette'
+import { STORY_WINDOWS } from '../chapters'
+import { shivaOrigin } from '@/data/shivaStory'
+import { PARCHMENT, UI_GOLD } from '../mahadevPalette'
 
 /**
- * Text as atmosphere, per the brief: a single line, low on the frame,
- * never centered and never near Shiva's own screen position (he sits
- * center-frame through most of the reveal; every line here anchors to the
- * bottom-left instead). Thin weight, wide tracking, no background numeral
- * or accent rule — that treatment belongs to the ChapterIndicator, which
- * is the persistent "where am I" UI. This is the opposite: a line that
- * exists for a few seconds and is gone.
+ * One story beat, on screen only while its window is open — low on the
+ * frame, never centered and never near the lingam's own screen position
+ * (it sits center-frame through most of the reveal; every beat here
+ * anchors to the bottom-left instead). This is the story itself
+ * (data/shivaStory.ts), told *during* the scroll rather than in a
+ * separate section read afterward — each beat timed to land near
+ * whatever part of the journey it's actually about.
  */
-function AtmosphereLine({ opacity, text }: { opacity: MotionValue<number>; text: string }) {
+function StoryBeat({ opacity, index, heading, body }: { opacity: MotionValue<number>; index: string; heading: string; body: string }) {
   return (
-    <motion.p
-      style={{ opacity }}
-      className="absolute inset-x-0 bottom-[14%] px-6 text-center font-serif text-xl italic tracking-wide text-ivory/80 md:bottom-[16%] md:px-16 md:text-left md:text-3xl"
-    >
-      {text}
-    </motion.p>
+    <motion.div style={{ opacity }} className="absolute inset-x-0 bottom-[13%] px-6 md:bottom-[15%] md:px-16">
+      <div className="max-w-md md:max-w-lg">
+        <p className="font-sans text-[10px] tracking-[0.4em]" style={{ color: UI_GOLD }}>
+          {index} — MAHADEV
+        </p>
+        <p className="mt-2 font-display text-2xl leading-tight text-ivory md:text-3xl">{heading}</p>
+        <p className="mt-3 font-serif text-base italic leading-relaxed text-ivory/75 md:text-lg">{body}</p>
+      </div>
+    </motion.div>
   )
 }
 
-/** ATMOSPHERE_LINES has a fixed length known at authoring time (five lines)
- * — each gets its own explicit useTransform call rather than one built
- * inside a `.map`, which would call a hook from within a loop. */
+/** STORY_WINDOWS/shivaOrigin are both fixed-length, known at authoring
+ * time (seven chapters) — each gets its own explicit useTransform call
+ * rather than one built inside a `.map`, which would call a hook from
+ * within a loop. */
 export function CinematicText({ progress }: { progress: MotionValue<number> }) {
-  const [l0, l1, l2, l3, l4] = ATMOSPHERE_LINES
-  const opacity0 = useTransform(progress, [l0.show, l0.peak, l0.hide], [0, 1, 0])
-  const opacity1 = useTransform(progress, [l1.show, l1.peak, l1.hide], [0, 1, 0])
-  const opacity2 = useTransform(progress, [l2.show, l2.peak, l2.hide], [0, 1, 0])
-  const opacity3 = useTransform(progress, [l3.show, l3.peak, l3.hide], [0, 1, 0])
-  const opacity4 = useTransform(progress, [l4.show, l4.peak, l4.hide], [0, 1, 0])
-  const opacities = [opacity0, opacity1, opacity2, opacity3, opacity4]
+  const [w0, w1, w2, w3, w4, w5, w6] = STORY_WINDOWS
+  const opacity0 = useTransform(progress, [w0.show, w0.peak, w0.hide], [0, 1, 0])
+  const opacity1 = useTransform(progress, [w1.show, w1.peak, w1.hide], [0, 1, 0])
+  const opacity2 = useTransform(progress, [w2.show, w2.peak, w2.hide], [0, 1, 0])
+  const opacity3 = useTransform(progress, [w3.show, w3.peak, w3.hide], [0, 1, 0])
+  const opacity4 = useTransform(progress, [w4.show, w4.peak, w4.hide], [0, 1, 0])
+  const opacity5 = useTransform(progress, [w5.show, w5.peak, w5.hide], [0, 1, 0])
+  const opacity6 = useTransform(progress, [w6.show, w6.peak, w6.hide], [0, 1, 0])
+  const opacities = [opacity0, opacity1, opacity2, opacity3, opacity4, opacity5, opacity6]
   const finalGlyph = useTransform(progress, [0.985, 0.995, 1], [0, 1, 1])
   const finalMantra = useTransform(progress, [0.995, 1], [0, 1])
 
   return (
     <div className="pointer-events-none absolute inset-0">
-      {ATMOSPHERE_LINES.map((line, i) => (
-        <AtmosphereLine key={line.text} opacity={opacities[i]} text={line.text} />
+      {shivaOrigin.map((chapter, i) => (
+        <StoryBeat key={chapter.id} opacity={opacities[i]} index={chapter.index} heading={chapter.heading} body={chapter.body} />
       ))}
       <motion.div style={{ opacity: finalGlyph }} className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center">
         <p className="font-deva text-5xl text-ivory md:text-7xl" style={{ textShadow: `0 0 70px ${PARCHMENT}44` }}>

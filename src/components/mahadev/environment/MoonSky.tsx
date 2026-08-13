@@ -81,10 +81,13 @@ export function MoonSky({ quality, reveal }: { quality: Quality; reveal: MotionV
     if (starsRef.current) starsRef.current.scale.setScalar(0.55 + r * 0.55)
   })
 
-  // High, roughly central, and well above every camera position in
-  // cameraShots.ts (max camera Y ~175) so it reads as a real object in the
-  // sky rather than something the approach/aerial shots clip past.
-  const moonPos: [number, number, number] = [PEAK_SUMMIT[0] + 70, PEAK_SUMMIT[1] + 130, PEAK_SUMMIT[2] - 90]
+  // Placed along the opening approach shots' actual sightline (checked
+  // against cameraShots.ts's own t=0-0.28 positions/look-targets, which
+  // all look roughly this same direction) rather than just "high up
+  // somewhere" — a moon positioned without checking what the camera
+  // actually points at is liable to sit just outside frame the entire
+  // journey, which is indistinguishable from no moon at all.
+  const moonPos: [number, number, number] = [40, 140, PEAK_SUMMIT[2] - 180]
 
   return (
     <group>

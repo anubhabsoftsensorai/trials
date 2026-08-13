@@ -17,14 +17,21 @@ import { Rudraksha } from './sacred/Rudraksha'
 import { Damaru } from './sacred/Damaru'
 import { Lingam } from './shiva/Lingam'
 
-/** Fires once the canvas has rendered a real frame — a stronger "ready"
- * signal than Canvas's own onCreated, which fires before the first paint. */
+/** Fires once the canvas has rendered a real frame. Waits a handful of
+ * frames rather than just the first one — WebGL shader compilation for a
+ * scene this size (the lingam's mark, the tunnel walls, the terrain) can
+ * still be settling in on the frame that technically "rendered" first,
+ * which is exactly what made small lit details (the mark's glow among
+ * them) sometimes pop in a beat after the loader had already hidden
+ * instead of being there from the start: found by testing. */
+const SETTLE_FRAMES = 14
+
 function FirstFrameSignal({ onReady }: { onReady: () => void }) {
-  const fired = useRef(false)
+  const count = useRef(0)
   useFrame(() => {
-    if (fired.current) return
-    fired.current = true
-    onReady()
+    if (count.current > SETTLE_FRAMES) return
+    count.current += 1
+    if (count.current > SETTLE_FRAMES) onReady()
   })
   return null
 }

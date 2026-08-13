@@ -150,6 +150,40 @@ function Mark({ thirdEyeOpen }: { thirdEyeOpen: MotionValue<number> }) {
   )
 }
 
+/** Ash colour for the tripundra — a devotional white/grey, not the sacred
+ * gold reserved for the mark's own light-event. */
+const ASH_PAINT = '#d9d2bf'
+const KUMKUM_RED = '#9c231c'
+
+/**
+ * The tilak — three horizontal ash bands (tripundra) wrapping the shaft
+ * plus a small vermillion dot, the actual mark devotees apply to a
+ * Shivling. Distinct from `Mark` above (which stands in for the third eye
+ * and stays dark until the freeze event triggers): this is always
+ * present, full brightness, from the very first frame — it isn't part of
+ * the story the scroll tells, it's just what the lingam looks like.
+ */
+function Tilak() {
+  const bandYs = [15, 17, 19]
+  const dotY = 13
+  const dotRadius = lingamRadiusAt(dotY)
+
+  return (
+    <group>
+      {bandYs.map((y) => (
+        <mesh key={y} position={[LINGAM_POSITION[0], y, LINGAM_POSITION[2]]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[lingamRadiusAt(y) + 0.06, 0.16, 8, 48]} />
+          <meshStandardMaterial color={ASH_PAINT} roughness={0.85} metalness={0.02} />
+        </mesh>
+      ))}
+      <mesh position={[LINGAM_POSITION[0], dotY, LINGAM_POSITION[2] + dotRadius + 0.04]} scale={[1, 1, 0.4]}>
+        <sphereGeometry args={[0.5, 16, 12]} />
+        <meshStandardMaterial color={KUMKUM_RED} roughness={0.5} metalness={0.1} />
+      </mesh>
+    </group>
+  )
+}
+
 export function Lingam({
   quality,
   worldTime,
@@ -176,6 +210,7 @@ export function Lingam({
         <meshStandardMaterial vertexColors roughness={0.42} metalness={0.08} />
       </mesh>
       <Naga quality={quality} />
+      <Tilak />
       <Mark thirdEyeOpen={thirdEyeOpen} />
       <pointLight
         ref={rimLightRef}

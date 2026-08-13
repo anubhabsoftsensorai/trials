@@ -1,11 +1,15 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { Quality } from '@/utils/quality'
-import { AMPHITHEATER_CENTER, AMPHITHEATER_RADIUS, CAVE_CURVE_POINTS, CAVE_FLOOR_Y, fbm } from '../terrain'
+import { AMPHITHEATER_CENTER, AMPHITHEATER_RADIUS, CAVE_CURVE_POINTS, CAVE_FLOOR_Y, fbm, hash1 } from '../terrain'
 import { buildSpline } from '../timelineMath'
 
-const WALL_COLOR = new THREE.Color('#151312')
-const WET_COLOR = new THREE.Color('#232a2c')
+// Lightened well past what "dark wet cave rock" first suggested — at the
+// original near-black values, even strong key/ambient light had almost no
+// albedo to reflect, so the tunnel read as barely-there regardless of how
+// it was lit: found by testing.
+const WALL_COLOR = new THREE.Color('#3c342a')
+const WET_COLOR = new THREE.Color('#48555a')
 
 function radiusAt(u: number): number {
   const shrink = THREE.MathUtils.lerp(11.5, 7.2, Math.min(1, u / 0.82))
@@ -44,8 +48,24 @@ function TunnelWalls({ quality }: { quality: Quality }) {
 
       const isFloor = dir.y < -0.55
       const n = fbm(u * 22, seg * 0.85, 3) - 0.5
-      const bulge = isFloor ? 0.08 + n * 0.15 : 0.3 + n * 0.85
-      const wallR = radiusAt(u) * (1 + bulge * 0.5)
+      // The floor branch used to bulge outward by the same radius formula
+      // as the walls/ceiling — which, at this tube's actual radius
+      // (~7-11 units), put the wall geometry's own floor 7+ units below
+      // TunnelFloor's ribbon (built independently, always ~0.4 below the
+      // centerline). Two unrelated "floor" surfaces that far apart either
+      // left a visible gap or crossed and z-fought depending on where the
+      // noise pushed the wall's floor that frame — exactly what read as
+      // the cave "flickering": found by testing. Solving for the radius
+      // that actually lands on the ribbon's own height (plus a little
+      // noise for texture, not for divergence) keeps them one surface.
+      let wallR: number
+      if (isFloor) {
+        const desiredY = center.y - 0.4 + n * 0.3
+        wallR = Math.max(0.3, (desiredY - center.y) / dir.y)
+      } else {
+        const bulge = 0.3 + n * 0.85
+        wallR = radiusAt(u) * (1 + bulge * 0.5)
+      }
 
       const next = center.clone().addScaledVector(dir, wallR)
       pos.setXYZ(i, next.x, next.y, next.z)
@@ -111,42 +131,49 @@ function TunnelFloor() {
 
   return (
     <mesh geometry={geometry} receiveShadow>
-      <meshStandardMaterial color="#1a1917" roughness={0.55} metalness={0.08} />
+      <meshStandardMaterial color="#3a352b" roughness={0.55} metalness={0.08} />
     </mesh>
   )
 }
+
+// The largest tier's count — see RockScatter's identical MAX_COUNT/hash1
+// pattern; the same Math.random()-keyed-on-quality bug (a full reshuffle
+// every time PerformanceMonitor stepped quality down, most likely to
+// happen in exactly this geometry-dense stretch) applied here too.
+const MAX_STALACTITES = 26
 
 /** Hanging rock, not decoration — sparse, irregular lengths, biased to the
  * tunnel's narrower midsection where a camera passing through reads them
  * against the darkness beyond. */
 function Stalactites({ quality }: { quality: Quality }) {
-  const count = quality === 'high' ? 26 : quality === 'medium' ? 16 : 8
+  const count = quality === 'high' ? MAX_STALACTITES : quality === 'medium' ? 16 : 8
   const curve = useMemo(() => buildSpline(CAVE_CURVE_POINTS), [])
-  const items = useMemo(
+  const allItems = useMemo(
     () =>
-      Array.from({ length: count }, (_, i) => {
-        const u = 0.08 + (i / count) * 0.86
+      Array.from({ length: MAX_STALACTITES }, (_, i) => {
+        const u = 0.08 + (i / MAX_STALACTITES) * 0.86
         const p = curve.getPointAt(u)
         const r = radiusAt(u)
-        const angle = (Math.random() - 0.5) * 1.4
-        const len = 1.4 + Math.random() * 3.6
+        const angle = (hash1(i, 1) - 0.5) * 1.4
+        const len = 1.4 + hash1(i, 2) * 3.6
         return {
           x: p.x + Math.sin(angle) * r * 0.35,
           y: p.y + r * 0.62,
           z: p.z + Math.cos(angle) * 1.5,
           len,
-          rad: 0.25 + Math.random() * 0.35,
-          rz: (Math.random() - 0.5) * 0.3,
+          rad: 0.25 + hash1(i, 3) * 0.35,
+          rz: (hash1(i, 4) - 0.5) * 0.3,
         }
       }),
-    [count, curve],
+    [curve],
   )
+  const items = allItems.slice(0, count)
   return (
     <group>
       {items.map((s, i) => (
         <mesh key={i} position={[s.x, s.y - s.len / 2, s.z]} rotation={[Math.PI, s.rz, 0]}>
           <coneGeometry args={[s.rad, s.len, 7]} />
-          <meshStandardMaterial color="#201d1a" roughness={0.7} metalness={0.05} />
+          <meshStandardMaterial color="#443c30" roughness={0.7} metalness={0.05} />
         </mesh>
       ))}
     </group>
@@ -176,7 +203,7 @@ function AmphitheaterDome({ quality }: { quality: Quality }) {
       const len = Math.hypot(x, y, z) || 1
       const scale = 1 + n * 0.09
       pos.setXYZ(i, (x / len) * len * scale, (y / len) * len * scale, (z / len) * len * scale)
-      tmp.set('#171512').lerp(new THREE.Color('#2a2621'), Math.max(0, n))
+      tmp.set('#332c22').lerp(new THREE.Color('#4f4636'), Math.max(0, n))
       colors[i * 3] = tmp.r
       colors[i * 3 + 1] = tmp.g
       colors[i * 3 + 2] = tmp.b

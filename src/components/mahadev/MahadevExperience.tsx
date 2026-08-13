@@ -63,7 +63,7 @@ export function MahadevExperience() {
   if (reducedMotion) return <StillnessStatic />
 
   return (
-    <section ref={ref} className="relative h-[620vh] bg-[#08090A]">
+    <section ref={ref} className="relative h-[1000vh] bg-[#08090A]">
       <div ref={mountRef} className="sticky top-0 flex h-screen items-center justify-center overflow-hidden">
         {shouldMount && (
           <Canvas

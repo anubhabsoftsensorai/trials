@@ -39,7 +39,13 @@ export function ChapterIndicator() {
   const accent = uiAccentFor(active.t)
 
   return (
-    <div className="pointer-events-none fixed left-6 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-start gap-3 md:left-10 md:flex">
+    // Anchored just below the header rather than vertically centered — the
+    // story beats (CinematicText.tsx) live at the bottom of the frame and
+    // grow to several lines for the longer chapters; a centered indicator
+    // could grow tall enough to run into them. Fixed to the top instead,
+    // it can never collide with bottom-anchored text regardless of how
+    // long that text gets: found by testing.
+    <div className="pointer-events-none fixed left-6 top-28 z-30 hidden flex-col items-start gap-3 md:left-10 md:flex">
       <motion.span
         aria-hidden="true"
         animate={{ scaleY: visible ? 1 : 0.3, opacity: visible ? 1 : 0.25 }}

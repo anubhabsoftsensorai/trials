@@ -23,6 +23,24 @@ function hash(x: number, z: number): number {
   return s - Math.floor(s)
 }
 
+/**
+ * A deterministic stand-in for `Math.random()`, keyed by index rather than
+ * by call order. Scattered geometry (RockScatter, Stalactites) used to
+ * seed itself with plain `Math.random()` inside a `useMemo` keyed on
+ * `quality` — harmless until `PerformanceMonitor` actually stepped quality
+ * down mid-scroll (most likely exactly where this geometry is densest: the
+ * path and the cave), at which point the whole rock/stalactite field
+ * re-rolled with entirely new random values and visibly jumped to a
+ * different layout. `hash1(i, channel)` always returns the same value for
+ * the same index, so shrinking or growing how many instances render only
+ * adds or removes items from one stable arrangement rather than
+ * reshuffling all of it. `channel` decorrelates multiple random values
+ * (position, rotation, scale) drawn for the same index.
+ */
+export function hash1(i: number, channel = 0): number {
+  return hash(i * 12.9898 + channel * 78.233, channel * 37.719 - i * 4.121)
+}
+
 function valueNoise(x: number, z: number): number {
   const xi = Math.floor(x)
   const zi = Math.floor(z)

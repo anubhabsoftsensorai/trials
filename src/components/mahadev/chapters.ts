@@ -34,22 +34,32 @@ export const THIRD_EYE_T = 0.84
 export const FREEZE_DURATION = 1.0
 
 /**
- * Text as atmosphere, not caption — each line appears briefly in a fixed
- * window then disappears, and is positioned (see CinematicText.tsx) to
- * never sit over Shiva's own screen position. `show`/`peak`/`hide` feed a
- * 0->1->0 opacity curve, same shape as the old ChapterLine treatment.
+ * Text as atmosphere, not caption — each window appears briefly then
+ * disappears, and is positioned (see CinematicText.tsx) to never sit over
+ * the lingam's own screen position. `show`/`peak`/`hide` feed a 0->1->0
+ * opacity curve.
+ *
+ * The story itself (data/shivaStory.ts's `shivaOrigin`, seven chapters)
+ * *is* this text now — each window below lines up by index with one of
+ * those seven chapters, timed to land near whatever beat it's actually
+ * about (Ganga's chapter as the water is first discovered, the lingam
+ * chapter right as the presence resolves into one, Raudra's chapter as
+ * the storm builds). A first pass told this same story as a separate
+ * read-at-your-own-pace section after the scroll released; per direction,
+ * the story belongs *in* the scroll, not after it.
  */
-export interface AtmosphereLine {
+export interface StoryWindow {
   show: number
   peak: number
   hide: number
-  text: string
 }
 
-export const ATMOSPHERE_LINES: readonly AtmosphereLine[] = [
-  { show: 0.03, peak: 0.06, hide: 0.09, text: 'THE MOUNTAIN REMEMBERS.' },
-  { show: 0.25, peak: 0.28, hide: 0.32, text: 'SILENCE HAS A PRESENCE.' },
-  { show: 0.58, peak: 0.6, hide: 0.63, text: 'HE WAS HERE BEFORE YOU ARRIVED.' },
-  { show: 0.87, peak: 0.895, hide: 0.915, text: 'THE STORM IS NOT THE POWER.' },
-  { show: 0.96, peak: 0.98, hide: 1.0, text: 'THE STILLNESS IS.' },
+export const STORY_WINDOWS: readonly StoryWindow[] = [
+  { show: 0.03, peak: 0.08, hide: 0.14 }, // the ascetic on the mountain
+  { show: 0.3, peak: 0.35, hide: 0.4 }, // ganga in his hair
+  { show: 0.47, peak: 0.51, hide: 0.56 }, // the poison he did not swallow
+  { show: 0.63, peak: 0.68, hide: 0.735 }, // a form beyond form
+  { show: 0.775, peak: 0.8, hide: 0.83 }, // the third eye
+  { show: 0.865, peak: 0.89, hide: 0.91 }, // raudra
+  { show: 0.935, peak: 0.96, hide: 0.982 }, // the stillness at the center
 ] as const

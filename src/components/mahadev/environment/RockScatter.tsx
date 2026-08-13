@@ -1,17 +1,25 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { Quality } from '@/utils/quality'
-import { fbm } from '../terrain'
+import { fbm, hash1 } from '../terrain'
 import { PATH_POINTS, terrainHeight } from '../terrain'
+
+const VARIANT_COUNT = 6
+// The largest tier's count — the full deterministic field is always built
+// at this size; quality only changes how many of it get rendered (see
+// hash1's own doc comment for why this replaced Math.random()-keyed-on-
+// quality, which reshuffled every rock whenever PerformanceMonitor
+// stepped quality down mid-scroll).
+const MAX_COUNT = 70
 
 /** A handful of distinct irregular-rock geometries (noise-displaced
  * icosahedra) rather than one repeated primitive — repetition is the
  * single fastest way scattered rocks read as "a Three.js demo". Built once
  * and cycled through by scattered instances below. */
-function useRockVariants(count: number) {
+function useRockVariants() {
   return useMemo(() => {
     const variants: THREE.BufferGeometry[] = []
-    for (let v = 0; v < count; v++) {
+    for (let v = 0; v < VARIANT_COUNT; v++) {
       const geo = new THREE.IcosahedronGeometry(1, 1)
       const pos = geo.attributes.position
       const seedX = v * 71.3
@@ -29,7 +37,7 @@ function useRockVariants(count: number) {
       variants.push(geo)
     }
     return variants
-  }, [count])
+  }, [])
 }
 
 /** Scattered boulders biased toward the approach path (foreground scale
@@ -38,39 +46,44 @@ function useRockVariants(count: number) {
  * this world gets to architecture, and even that reads as something the
  * mountain has half-reclaimed rather than a built structure. */
 export function RockScatter({ quality }: { quality: Quality }) {
-  const variantCount = 6
-  const variants = useRockVariants(variantCount)
-  const count = quality === 'high' ? 70 : quality === 'medium' ? 42 : 20
+  const variants = useRockVariants()
+  const count = quality === 'high' ? MAX_COUNT : quality === 'medium' ? 42 : 20
 
-  const rocks = useMemo(
+  // Built once, at the full MAX_COUNT, independent of `quality` — `along`
+  // (each rock's position down the path) is keyed to MAX_COUNT rather than
+  // to `count`, so rock #10 sits in the same spot whether it's one of 20
+  // rendered or one of 70. Quality only slices how many of this one stable
+  // field get rendered.
+  const allRocks = useMemo(
     () =>
-      Array.from({ length: count }, (_, i) => {
-        const along = i / count
+      Array.from({ length: MAX_COUNT }, (_, i) => {
+        const along = i / MAX_COUNT
         const seg = Math.min(PATH_POINTS.length - 2, Math.floor(along * (PATH_POINTS.length - 1)))
         const [px, pz] = PATH_POINTS[seg]
         const [qx, qz] = PATH_POINTS[seg + 1]
         const t = along * (PATH_POINTS.length - 1) - seg
         const cx = px + (qx - px) * t
         const cz = pz + (qz - pz) * t
-        const side = (i % 2 === 0 ? 1 : -1) * (9 + Math.random() * 34)
-        const jitter = (Math.random() - 0.5) * 20
+        const side = (i % 2 === 0 ? 1 : -1) * (9 + hash1(i, 1) * 34)
+        const jitter = (hash1(i, 2) - 0.5) * 20
         const x = cx + side
         const z = cz + jitter
         const y = terrainHeight(x, z)
-        const scale = 0.6 + Math.random() * 2.4
+        const scale = 0.6 + hash1(i, 3) * 2.4
         return {
           x,
           y: y + scale * 0.3,
           z,
           scale,
-          rx: Math.random() * Math.PI,
-          ry: Math.random() * Math.PI,
-          rz: Math.random() * Math.PI,
-          variant: i % variantCount,
+          rx: hash1(i, 4) * Math.PI,
+          ry: hash1(i, 5) * Math.PI,
+          rz: hash1(i, 6) * Math.PI,
+          variant: i % VARIANT_COUNT,
         }
       }),
-    [count, variantCount],
+    [],
   )
+  const rocks = allRocks.slice(0, count)
 
   const ruins = useMemo(
     () =>

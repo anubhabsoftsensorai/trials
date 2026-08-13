@@ -6,6 +6,7 @@ import { ChapterIndicator } from '@/components/mahadev/ui/ChapterIndicator'
 import { ScrollIndicator } from '@/components/mahadev/ui/ScrollIndicator'
 import { Loader } from '@/components/mahadev/ui/Loader'
 import { useAmbientAudio } from '@/components/mahadev/audio/useAmbientAudio'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { useSectionLoadLock } from '@/hooks/useSectionLoadLock'
 import { shivaProfile } from '@/data/shiva'
@@ -36,7 +37,7 @@ function MahadevPending() {
   }, [active])
 
   return (
-    <div ref={ref} className={reducedMotion ? 'min-h-[85vh] bg-[#1A2027]' : 'relative h-[620vh] bg-[#08090A]'}>
+    <div ref={ref} className={reducedMotion ? 'min-h-[85vh] bg-[#1A2027]' : 'relative h-[1000vh] bg-[#08090A]'}>
       {active && <Loader />}
     </div>
   )
@@ -51,6 +52,10 @@ function MahadevPending() {
 export function ShivaPage() {
   const reducedMotion = useReducedMotion()
   const { muted, toggleMute } = useAmbientAudio(!reducedMotion)
+  // index.html's <title> is one static string ("KALI · The Power Beyond
+  // Time") shared by every route — nothing overrides it per page, so this
+  // tab showed Kali's title even here: found by testing.
+  useDocumentTitle('SHIVA · The Mountain That Breathes')
 
   return (
     <>
